@@ -76,6 +76,52 @@ class Product extends Model
     {
         return $this->belongsToMany(User::class, 'likes');
     }
+
+    /**
+     * 商品を作成
+     *
+     * @param array $data
+     * @return Product
+     */
+    public static function createProduct(array $data)
+    {
+        return self::create($data);
+    }
+
+    /**
+     * 商品を更新
+     *
+     * @param int $id
+     * @param int $userId
+     * @param array $data
+     * @return Product
+     */
+    public static function updateProduct(int $id, int $userId, array $data)
+    {
+        $product = self::where('id', $id)
+            ->where('user_id', $userId)
+            ->firstOrFail();
+
+        $product->update($data);
+
+        return $product;
+    }
+
+    /**
+     * 商品を削除
+     *
+     * @param int $id
+     * @param int $userId
+     * @return bool
+     */
+    public static function deleteProduct(int $id, int $userId)
+    {
+        $product = self::where('id', $id)
+            ->where('user_id', $userId)
+            ->firstOrFail();
+
+        return $product->delete();
+    }
 }
 
 

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreProductRequest;
+use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
 use App\Models\Like;
 use Illuminate\Http\Request;
@@ -52,30 +54,19 @@ class ProductController extends Controller
         return view('products.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreProductRequest $request)
     {
-        $request->validate([
-            'product_name' => ['required', 'string', 'max:255'],
-            'price' => ['required', 'integer', 'min:0'],
-            'stock' => ['required', 'integer', 'min:0'],
-            'description' => ['required', 'string'],
-            'img_path' => ['nullable', 'image', 'max:2048'],
-        ]);
-
         $imgPath = 'default.jpg';
         if ($request->hasFile('img_path')) {
             $imgPath = $request->file('img_path')->store('products', 'public');
         }
 
-        Product::create([
-            'user_id' => Auth::id(),
-            'company_id' => Auth::user()->company_id ?? 1,
-            'product_name' => $request->product_name,
-            'price' => $request->price,
-            'stock' => $request->stock,
-            'description' => $request->description,
-            'img_path' => $imgPath,
-        ]);
+        $data = $request->validated();
+        $data['user_id'] = Auth::id();
+        $data['company_id'] = Auth::user()->company_id ?? 1;
+        $data['img_path'] = $imgPath;
+
+        Product::createProduct($data);
 
         return redirect()->route('mypage')->with('success', '商品を登録しました');
     }
@@ -95,32 +86,21 @@ class ProductController extends Controller
     /**
      * 商品を更新
      */
-    public function update(Request $request, $id)
+    public function update(UpdateProductRequest $request, $id)
     {
         $product = Product::where('id', $id)
             ->where('user_id', Auth::id())
             ->firstOrFail();
-
-        $request->validate([
-            'product_name' => ['required', 'string', 'max:255'],
-            'price' => ['required', 'integer', 'min:0'],
-            'stock' => ['required', 'integer', 'min:0'],
-            'description' => ['required', 'string'],
-            'img_path' => ['nullable', 'image', 'max:2048'],
-        ]);
 
         $imgPath = $product->img_path;
         if ($request->hasFile('img_path')) {
             $imgPath = $request->file('img_path')->store('products', 'public');
         }
 
-        $product->update([
-            'product_name' => $request->product_name,
-            'price' => $request->price,
-            'stock' => $request->stock,
-            'description' => $request->description,
-            'img_path' => $imgPath,
-        ]);
+        $data = $request->validated();
+        $data['img_path'] = $imgPath;
+
+        Product::updateProduct($id, Auth::id(), $data);
 
         return redirect()->route('mypage')->with('success', '商品を更新しました');
     }
@@ -130,11 +110,7 @@ class ProductController extends Controller
      */
     public function destroy($id)
     {
-        $product = Product::where('id', $id)
-            ->where('user_id', Auth::id())
-            ->firstOrFail();
-
-        $product->delete();
+        Product::deleteProduct($id, Auth::id());
 
         return redirect()->route('mypage')->with('success', '商品を削除しました');
     }

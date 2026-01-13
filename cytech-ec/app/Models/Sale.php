@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class Sale extends Model
 {
@@ -46,6 +47,30 @@ class Sale extends Model
     public function product()
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * 購入処理を実行（在庫更新を含むトランザクション）
+     *
+     * @param int $userId
+     * @param int $productId
+     * @param int $quantity
+     * @return Sale
+     */
+    public static function createWithStockUpdate(int $userId, int $productId, int $quantity)
+    {
+        return DB::transaction(function () use ($userId, $productId, $quantity) {
+            $sale = self::create([
+                'user_id' => $userId,
+                'product_id' => $productId,
+                'quantity' => $quantity,
+            ]);
+
+            $product = Product::findOrFail($productId);
+            $product->decrement('stock', $quantity);
+
+            return $sale;
+        });
     }
 }
 
